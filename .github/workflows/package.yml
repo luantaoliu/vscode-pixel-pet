@@ -80,7 +80,7 @@ jobs:
           pattern: pixel-pet-*
           merge-multiple: true
           path: packages
-      - run: test "$(ls packages/*.vsix | wc -l)" -eq 4
+      - run: python3 scripts/verify-packages.py packages
       - run: touch .built
       - uses: actions/cache/save@v4
         with:
