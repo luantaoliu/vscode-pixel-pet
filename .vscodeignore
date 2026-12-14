@@ -1,0 +1,12 @@
+**/*
+!package.json
+!README.md
+!LICENSE
+!src/extension.cjs
+!dist/pet.html
+!bin/pixel-pet
+!bin/pixel-pet.exe
+!icon.png
+!media/demo.gif
+!README.en.md
+!CHANGELOG.md

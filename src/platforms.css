@@ -1,0 +1,62 @@
+#pp-editor {
+  position:fixed; inset:0; z-index:2147483647; background:rgba(30,30,30,.36);
+  cursor:crosshair; user-select:none; -webkit-user-select:none; touch-action:none;
+  font:13px system-ui,sans-serif; color:white;
+}
+.pp-tools {
+  position:absolute; z-index:4; top:12px; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:6px; padding:8px;
+  border:1px solid #ffffff42; background:#242424; border-radius:12px;
+  box-shadow:0 4px 18px #0004; white-space:nowrap; cursor:default;
+}
+.pp-tools span {color:#ddd;min-width:154px;text-align:center}
+#pp-editor button {
+  font:inherit; color:white; background:#414141; border:0; border-radius:6px;
+  padding:6px 12px; cursor:pointer;
+}
+#pp-editor button[data-save] {background:#8cf4c7;color:#11291d;font-weight:600}
+#pp-editor button:hover {filter:brightness(1.24)}
+
+.pp-ledge {
+  --accent:#6deab4;
+  position:absolute; z-index:2; box-sizing:border-box; cursor:grab;
+  border-radius:3px; background:var(--accent); box-shadow:0 0 0 1px #143f30;
+}
+.pp-ledge:not(.pp-fence)::before {content:"";position:absolute;inset:-5px 0}
+.pp-fence {
+  --accent:#ffc272;
+  z-index:1; background:#ffb65b18;
+  box-shadow:inset 0 0 0 2px var(--accent), inset 0 6px var(--accent), 0 0 0 1px #583a16;
+}
+/* Keep all controls relative to the outer rectangle, with no border offsets. */
+.pp-ledge [data-side] {position:absolute;display:grid;place-items:center}
+.pp-ledge [data-side=w],.pp-ledge [data-side=e] {width:14px;top:-4px;bottom:-4px}
+.pp-ledge [data-side=w] {left:-6px}
+.pp-ledge [data-side=e] {right:-6px}
+.pp-ledge [data-side=n],.pp-ledge [data-side=s] {height:14px;left:0;right:0}
+.pp-ledge [data-side=n] {top:-4px}
+.pp-ledge [data-side=s] {bottom:-6px}
+.pp-ledge [data-side^=n]:not([data-side=n]),.pp-ledge [data-side^=s]:not([data-side=s]) {width:16px;height:16px}
+.pp-ledge [data-side=nw] {left:-6px;top:-5px}
+.pp-ledge [data-side=ne] {right:-6px;top:-5px}
+.pp-ledge [data-side=sw] {left:-6px;bottom:-6px}
+.pp-ledge [data-side=se] {right:-6px;bottom:-6px}
+.pp-ledge:not(.pp-fence) [data-side^=n],.pp-ledge:not(.pp-fence) [data-side^=s] {display:none}
+.pp-ledge:hover [data-side]::after {
+  content:"";width:7px;height:7px;border-radius:2px;background:#242424;border:2px solid var(--accent);
+}
+#pp-editor .pp-ledge button {
+  position:absolute;right:10px;top:3px;transform:translateY(-50%);padding:0;
+  width:24px;height:24px;box-sizing:border-box;display:grid;place-items:center;
+  border-radius:50%;background:#252525;border:2px solid var(--accent);
+}
+#pp-editor .pp-ledge button::before,#pp-editor .pp-ledge button::after {
+  content:"";grid-area:1/1;width:12px;height:2px;background:currentColor;
+  border-radius:1px;transform:rotate(45deg);pointer-events:none;
+}
+#pp-editor .pp-ledge button::after {transform:rotate(-45deg)}
+#pp-editor .pp-ledge button:hover {background:#a22644;border-color:#ffc0ca}
+.pp-ledge.drawing {z-index:3;cursor:grabbing}
+.pp-ledge.drawing button {display:none}
+@media(max-width:520px) { .pp-tools span {position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#242424;padding:3px 8px;border-radius:4px;pointer-events:none} }
+@media(max-width:330px) { #pp-editor .pp-tools button {padding:6px} }

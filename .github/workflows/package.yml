@@ -1,0 +1,89 @@
+name: Package pixel-pet
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: pixel-pet-release
+  cancel-in-progress: false
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.npm.outputs.version }}
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: npm
+        run: |
+          version=$(node -p "require('./package.json').devDependencies['pixel-pet']")
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            version=$(npm view pixel-pet@latest version)
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .built
+          key: engine-${{ steps.npm.outputs.version }}-${{ github.sha }}-${{ vars.PUBLISH_MARKETPLACE }}
+          lookup-only: true
+      - id: check
+        run: echo "build=${{ github.event_name == 'workflow_dispatch' || steps.cache.outputs.cache-hit != 'true' }}" >> "$GITHUB_OUTPUT"
+  package:
+    needs: engine
+    if: needs.engine.outputs.build == 'true'
+    strategy:
+      matrix:
+        os: [macos-15, macos-15-intel, windows-2022, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    env:
+      ENGINE: ${{ needs.engine.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            npm install --ignore-scripts --save-dev --save-exact "pixel-pet@$ENGINE"
+          fi
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          npm pkg set repository.type=git "repository.url=git+$repo.git" "homepage=$repo#readme" "bugs.url=$repo/issues"
+          npm test
+          npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixel-pet-${{ matrix.os }}
+          path: '*.vsix'
+          if-no-files-found: error
+  complete:
+    needs: [engine, package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pixel-pet-*
+          merge-multiple: true
+          path: packages
+      - run: test "$(ls packages/*.vsix | wc -l)" -eq 4
+      - if: github.event_name == 'workflow_dispatch' && vars.PUBLISH_MARKETPLACE == 'true'
+        run: npm ci --ignore-scripts
+      - if: github.event_name == 'workflow_dispatch' && vars.PUBLISH_MARKETPLACE == 'true'
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx --no-install vsce publish --packagePath packages/*.vsix
+      - run: touch .built
+      - uses: actions/cache/save@v4
+        with:
+          path: .built
+          key: engine-${{ needs.engine.outputs.version }}-${{ github.sha }}-${{ vars.PUBLISH_MARKETPLACE }}

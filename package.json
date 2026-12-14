@@ -1,0 +1,239 @@
+{
+  "name": "pixel-pet",
+  "displayName": "Pixel Pet",
+  "description": "Pixel cats and dogs that follow your editor and react to your code.",
+  "version": "0.1.8",
+  "publisher": "luantao",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./src/extension.cjs",
+  "contributes": {
+    "commands": [
+      {
+        "command": "pixel-pet.toggle",
+        "title": "pixel-pet: 显示或隐藏宠物"
+      },
+      {
+        "command": "pixel-pet.switch",
+        "title": "pixel-pet: 切换猫狗"
+      },
+      {
+        "command": "pixel-pet.toy",
+        "title": "pixel-pet: 扔一个玩具"
+      },
+      {
+        "command": "pixel-pet.reset",
+        "title": "pixel-pet: 重置宠物位置"
+      },
+      {
+        "command": "pixel-pet.panel",
+        "title": "pixel-pet: 在编辑器标签页中打开"
+      },
+      {
+        "command": "pixel-pet.edit",
+        "title": "pixel-pet: 编辑踏板和围栏"
+      },
+      {
+        "command": "pixel-pet.mark",
+        "title": "pixel-pet: 在鼠标高度添加或移除落脚点"
+      },
+      {
+        "command": "pixel-pet.clear",
+        "title": "pixel-pet: 清空踏板和围栏"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "pixel-pet.mark",
+        "key": "ctrl+alt+shift+p",
+        "mac": "cmd+alt+shift+p"
+      },
+      {
+        "command": "pixel-pet.edit",
+        "key": "ctrl+alt+shift+e",
+        "mac": "cmd+alt+shift+e"
+      },
+      {
+        "command": "pixel-pet.cancelEdit",
+        "key": "escape",
+        "when": "pixel-pet.editing"
+      }
+    ],
+    "configuration": {
+      "title": "pixel-pet",
+      "properties": {
+        "pixel-pet.platformHeights": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 14
+              },
+              {
+                "type": "object",
+                "required": [
+                  "left",
+                  "right",
+                  "height"
+                ],
+                "properties": {
+                  "left": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  },
+                  "right": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 14,
+                    "maximum": 65535
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "fence"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 128,
+                    "maximum": 65535
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 72,
+                    "maximum": 65535
+                  }
+                }
+              }
+            ]
+          },
+          "default": [],
+          "description": "使用「pixel-pet: 编辑踏板和围栏」。踏板用距左、右、底边的像素数，围栏用左上角 x、y 与宽高。数字表示快速标记的高度。"
+        },
+        "pixel-pet.sound": {
+          "type": "boolean",
+          "default": false,
+          "description": "开启宠物音效。默认静音。"
+        },
+        "pixel-pet.volume": {
+          "type": "number",
+          "default": 32,
+          "description": "音效音量（0–100）。仅在开启音效后生效。",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "pixel-pet.speed": {
+          "type": "number",
+          "default": 1,
+          "description": "动作节奏倍率。小于 1 更悠闲，大于 1 更活泼。",
+          "minimum": 0.25,
+          "maximum": 3
+        },
+        "pixel-pet.autoDrop": {
+          "type": "boolean",
+          "default": true,
+          "description": "定时随机掉落道具。关闭后仍可用命令手动扔玩具。"
+        },
+        "pixel-pet.reactToTyping": {
+          "type": "boolean",
+          "default": true,
+          "description": "在编辑器输入时让宠物做出反应。"
+        },
+        "pixel-pet.reactToSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "保存文件时让宠物做出开心的反应。"
+        },
+        "pixel-pet.circadian": {
+          "type": "boolean",
+          "default": true,
+          "description": "让宠物跟随昼夜作息，例如深夜更爱打盹。"
+        },
+        "pixel-pet.reducedMotion": {
+          "type": "string",
+          "default": "auto",
+          "description": "减少动态效果。",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "跟随系统设置",
+            "始终减少动画",
+            "始终播放动画"
+          ]
+        }
+      }
+    }
+  },
+  "scripts": {
+    "web": "node scripts/build.mjs",
+    "build": "npm run web && cargo build --locked --release --manifest-path native/Cargo.toml && node scripts/copy.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "test": "node --check src/extension.cjs && node --test tests/*.test.cjs && npm run web && cargo test --locked --manifest-path native/Cargo.toml"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.27.0",
+    "pixel-pet": "0.1.7"
+  },
+  "icon": "icon.png",
+  "keywords": [
+    "pixel art",
+    "pet",
+    "cat",
+    "dog",
+    "desktop pet",
+    "像素宠物"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luantaoliu/vscode-pixel-pet.git"
+  },
+  "homepage": "https://github.com/luantaoliu/vscode-pixel-pet#readme",
+  "bugs": {
+    "url": "https://github.com/luantaoliu/vscode-pixel-pet/issues"
+  }
+}
