@@ -1,6 +1,11 @@
 name: Package pixel-pet
 on:
   workflow_dispatch:
+    inputs:
+      verify_trust:
+        description: Verify Marketplace identity without publishing
+        type: boolean
+        default: false
   schedule:
     - cron: '17 3 * * *'
 permissions:
@@ -76,14 +81,54 @@ jobs:
           merge-multiple: true
           path: packages
       - run: test "$(ls packages/*.vsix | wc -l)" -eq 4
-      - if: github.event_name == 'workflow_dispatch' && vars.PUBLISH_MARKETPLACE == 'true'
-        run: npm ci --ignore-scripts
-      - if: github.event_name == 'workflow_dispatch' && vars.PUBLISH_MARKETPLACE == 'true'
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx --no-install vsce publish --packagePath packages/*.vsix
       - run: touch .built
       - uses: actions/cache/save@v4
         with:
           path: .built
           key: engine-${{ needs.engine.outputs.version }}-${{ github.sha }}-${{ vars.PUBLISH_MARKETPLACE }}
+
+  verify-trust:
+    if: inputs.verify_trust && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      # vsce 4.1.1 exposes OIDC on publish only. Use its exchange helper
+      # and discard the credential without printing or storing it.
+      - name: Verify publisher identity
+        run: |
+          node --input-type=module <<'JS'
+          import { getOIDCCredential } from './node_modules/@vscode/vsce/out/oidc.js'
+          await getOIDCCredential('luantao')
+          console.log('Marketplace accepted the GitHub identity for luantao.')
+          JS
+
+  publish:
+    needs: complete
+    if: github.event_name == 'workflow_dispatch' && !inputs.verify_trust && github.ref == 'refs/heads/main' && vars.PUBLISH_MARKETPLACE == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pixel-pet-*
+          merge-multiple: true
+          path: packages
+      - run: npx --no-install vsce publish --oidc --packagePath packages/*.vsix

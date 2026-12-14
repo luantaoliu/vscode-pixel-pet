@@ -215,7 +215,7 @@
     "test": "node --check src/extension.cjs && node --test tests/*.test.cjs && npm run web && cargo test --locked --manifest-path native/Cargo.toml"
   },
   "devDependencies": {
-    "@vscode/vsce": "^3.6.0",
+    "@vscode/vsce": "4.1.1",
     "esbuild": "^0.27.0",
     "pixel-pet": "0.1.7"
   },
