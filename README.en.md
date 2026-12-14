@@ -22,4 +22,4 @@ Open the Command Palette and search for `pixel-pet`. Choose **显示或隐藏宠
 
 The extension does not detect panel edges. Adjust marks after moving a divider. Layouts are saved in `pixel-pet.platformHeights` in workspace settings when a folder is open, otherwise in user settings. Use **清空踏板和围栏** to remove all marks and fences.
 
-Search Settings for `@ext:luantao.pixel-pet` to change sound, volume, speed, automatic toys, typing and save reactions, daily rhythms and reduced motion.
+Search Settings for `@ext:luantao.vscode-pixel-pet` to change sound, volume, speed, automatic toys, typing and save reactions, daily rhythms and reduced motion.
